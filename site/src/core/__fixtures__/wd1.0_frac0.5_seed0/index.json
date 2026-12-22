@@ -1,0 +1,226 @@
+{
+ "run": "wd1.0_frac0.5_seed0",
+ "p": 13,
+ "config": {
+  "p": 13,
+  "d_model": 32,
+  "n_heads": 4,
+  "d_mlp": 64,
+  "frac": 0.5,
+  "lr": 0.001,
+  "wd": 1.0,
+  "betas": [
+   0.9,
+   0.98
+  ],
+  "steps": 300,
+  "warmup": 10,
+  "seed": 0
+ },
+ "grok_step": null,
+ "phases": null,
+ "phases_rule": "memorization ends at first step with train_acc>=0.99; circuit formation ends where the smoothed d log(restricted_loss)/d step is most negative; cleanup ends at the first step after the steepest fall of log(sq_weights) where its smoothed slope is above 10% of that minimum",
+ "key_freqs": [
+  3
+ ],
+ "key_freqs_fallback": false,
+ "key_freq_table": [
+  [
+   1,
+   0.002742
+  ],
+  [
+   2,
+   0.005177
+  ],
+  [
+   3,
+   0.22488
+  ],
+  [
+   4,
+   0.001141
+  ],
+  [
+   5,
+   0.008428
+  ],
+  [
+   6,
+   0.004879
+  ]
+ ],
+ "alpha": {
+  "3": 4.024844631754868
+ },
+ "fve": 0.14983249327202186,
+ "steps": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  10,
+  11,
+  14,
+  16,
+  20,
+  23,
+  26,
+  29,
+  33,
+  37,
+  42,
+  47,
+  67,
+  85,
+  108,
+  121,
+  136,
+  153,
+  172,
+  194,
+  218,
+  300
+ ],
+ "metrics": {
+  "file": "metrics.bin",
+  "offset": 0,
+  "rows": 31,
+  "fields": [
+   "step",
+   "train_loss",
+   "test_loss",
+   "train_acc",
+   "test_acc",
+   "sq_weights"
+  ],
+  "dtype": "float32"
+ },
+ "progress": {
+  "file": "metrics.bin",
+  "offset": 744,
+  "rows": 42,
+  "fields": [
+   "step",
+   "restricted_loss",
+   "restricted_loss_train",
+   "excluded_loss",
+   "gini_we",
+   "gini_wl"
+  ],
+  "dtype": "float32"
+ },
+ "blobs": {
+  "hero_pred": {
+   "file": "hero.bin",
+   "offset": 0,
+   "shape": [
+    31,
+    13,
+    13
+   ],
+   "dtype": "uint8"
+  },
+  "hero_pc": {
+   "file": "hero.bin",
+   "offset": 5240,
+   "shape": [
+    31,
+    13,
+    13
+   ],
+   "dtype": "uint8",
+   "lo": 0.0,
+   "hi": 1.0
+  },
+  "train_mask": {
+   "file": "hero.bin",
+   "offset": 10480,
+   "shape": [
+    13,
+    13
+   ],
+   "dtype": "uint8"
+  },
+  "freq_norms": {
+   "file": "embed.bin",
+   "offset": 0,
+   "shape": [
+    31,
+    7
+   ],
+   "dtype": "float16"
+  },
+  "circles": {
+   "file": "embed.bin",
+   "offset": 436,
+   "shape": [
+    31,
+    1,
+    13,
+    2
+   ],
+   "dtype": "float16"
+  },
+  "neurons": {
+   "file": "neurons.bin",
+   "offset": 0,
+   "shape": [
+    10,
+    6,
+    13,
+    13
+   ],
+   "dtype": "uint8",
+   "lo": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "hi": [
+    5.848888874053955,
+    6.719218730926514,
+    7.471607208251953,
+    7.292692184448242,
+    5.797022819519043,
+    6.6697587966918945
+   ],
+   "steps": [
+    0,
+    3,
+    7,
+    11,
+    20,
+    33,
+    47,
+    108,
+    172,
+    300
+   ],
+   "ids": [
+    50,
+    62,
+    5,
+    46,
+    1,
+    10
+   ],
+   "dominant": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ]
+  }
+ }
+}
