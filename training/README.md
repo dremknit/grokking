@@ -21,5 +21,4 @@ cd training && uv run python -m training.train --wd 1.0 --frac 0.3 --seed 0   # 
 cd training && uv run pytest -q                            # 38 tests
 ```
 
-Checkpoints go to `training/runs/`, which is gitignored (about 0.9 MB each). The full write-up is in
-[../project.md](../project.md).
+Checkpoints go to `training/runs/`, which is gitignored (about 0.9 MB each).
