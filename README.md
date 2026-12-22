@@ -120,4 +120,4 @@ frequencies also vary by run: the paper's network used five, ours uses three.
 
 ---
 
-> DISCLOSURE: Built with AI assistance.
+> DISCLOSURE: Some parts are built with AI assistance.
