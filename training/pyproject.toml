@@ -1,0 +1,18 @@
+[project]
+name = "training"
+version = "0.1.0"
+description = "desc"
+readme = "README.md"
+authors = [{ name = "dremknit", email = "the.invariant.mail@gmail.com" }]
+requires-python = ">=3.12"
+dependencies = ["matplotlib>=3.11.2", "numpy>=2.5.5", "torch>=2.15.0"]
+
+[project.scripts]
+training = "training:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = ["pytest>=9.2.0"]
