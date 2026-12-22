@@ -1,0 +1,84 @@
+.fig { margin: 2.4rem auto 2.2rem; max-width: var(--wide); position: relative; }
+.fig-canvas { position: relative; width: 100%; border-radius: 4px; overflow: hidden; }
+.fig-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fig-dark .fig-canvas { background: var(--stage); }
+.fig-light .fig-canvas { background: var(--paper); }
+.caption { max-width: var(--measure); margin: .8rem auto 0; font-size: .82rem; line-height: 1.5; color: var(--ink-2); font-variation-settings: "opsz" 10; }
+.caption b { color: var(--ink); font-weight: 600; }
+.fig-step { font-variant-numeric: lining-nums tabular-nums; color: var(--ink-3); white-space: nowrap; }
+.ctl { display: inline-block; vertical-align: middle; min-height: 1.6rem; }
+.fig-clock { max-width: 26rem; }
+.fig-status { position: absolute; inset: 0; display: grid; place-items: center; font-size: .82rem; color: var(--stage-muted); }
+.fig-light .fig-status { color: var(--ink-3); }
+
+/* Hero: pinned stage driven by scroll */
+.hero-track { height: 420vh; position: relative; }
+.fig-hero { position: sticky; top: max(1.5rem, calc(50vh - min(42vw, 36rem) / 2 - 2rem)); max-width: min(36rem, 84vw, 72vh); margin-top: 2rem; }
+.hero-word { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; margin: 0; pointer-events: none;
+  font-size: clamp(2.4rem, 8vw, 4.2rem); font-style: italic; font-weight: 500; color: #fff; letter-spacing: .01em; font-variation-settings: "opsz" 60;
+  text-shadow: 0 0 2.4rem rgba(15,18,23,.85); opacity: 0; transition: opacity .9s ease; }
+.hero-word.written { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .hero-word { transition: none; } }
+
+/* Inline scrubber: hairline, appears on hover/focus, fixed height so nothing reflows */
+.scrub { position: relative; height: 14px; margin: .5rem auto 0; max-width: var(--measure); cursor: ew-resize; opacity: 0; transition: opacity .25s; touch-action: none; }
+.scrub::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--rule); border-radius: 1px; }
+.scrub-fill { position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--ink); transform-origin: 0 50%; border-radius: 1px; }
+.fig:hover .scrub, .fig:focus-within .scrub, .scrub:focus-visible { opacity: 1; }
+@media (hover: none) { .scrub { opacity: 1; } }
+/* §6 is manual-only, so its scrubber is always shown as a visible progress bar */
+.fig[data-fig="neurons"] .scrub { opacity: 1; height: 18px; }
+.fig[data-fig="neurons"] .scrub::before, .fig[data-fig="neurons"] .scrub-fill { top: 7px; height: 4px; border-radius: 2px; }
+
+/* §2 clock */
+.clock { display: block; width: 100%; height: 100%; overflow: visible; user-select: none; -webkit-user-select: none; }
+.clock-num { font-size: .075px; fill: var(--ink-3); font-variant-numeric: lining-nums; }
+.clock-num.zero { fill: var(--ink); font-weight: 600; }
+.clock-c { font-size: .34px; fill: var(--ink); font-variant-numeric: lining-nums tabular-nums; font-variation-settings: "opsz" 60; }
+.clock-hl { font-size: .085px; font-style: italic; fill: #fff; pointer-events: none; }
+.clock-h { cursor: grab; touch-action: none; outline: none; }
+.clock-h:active { cursor: grabbing; }
+.clock-h .ring { opacity: 0; }
+.clock-h:focus-visible .ring { opacity: 1; }
+.clock-readout { font-variant-numeric: lining-nums tabular-nums; color: var(--ink); }
+
+/* Line charts (§3, §4, §8, §9) */
+@media (max-width: 40rem) { .fig[data-fig="curves"] .fig-canvas, .fig[data-fig="plateau"] .fig-canvas { aspect-ratio: 4 / 3.4 !important; } }
+.chart-tip { position: absolute; left: 0; top: 0; pointer-events: none; background: rgba(255,255,255,.94); border: 1px solid var(--rule); border-radius: 3px; padding: .35rem .5rem; font-size: .74rem; line-height: 1.45; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; display: grid; }
+.chart-tip[hidden] { display: none; }
+.chart-tip b { font-weight: 600; }
+.chart-tip-row i { display: inline-block; width: 10px; height: 2.5px; margin-right: .4em; vertical-align: middle; }
+.seg { display: inline-flex; vertical-align: middle; border: 1px solid #d6d6d6; border-radius: 3px; overflow: hidden; margin-left: .3em; }
+.seg-opt { font: inherit; font-size: .78rem; font-variant-numeric: lining-nums tabular-nums; min-width: 2.6em; height: 1.6rem; padding: 0 .55em; border: 0; background: var(--paper); color: var(--ink-2); cursor: pointer; }
+.seg-opt + .seg-opt { border-left: 1px solid #d6d6d6; }
+.seg-opt[aria-checked="true"] { background: var(--ink); color: var(--paper); }
+.seg-opt:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.chart-tip-h { font-style: italic; color: var(--ink-2); margin-top: .2rem; }
+@media (max-width: 40rem) { .fig[data-fig="embed"] .fig-canvas { aspect-ratio: 4 / 5 !important; } }
+.nw { white-space: nowrap; }
+.fig[data-fig="neurons"] { max-width: 42rem; }
+.fig[data-fig="neurons"] .fig-canvas { aspect-ratio: 1 / 1.07 !important; }
+
+/* §7 algorithm */
+.fig[data-fig="algo"] .fig-canvas { aspect-ratio: 16 / 10.5 !important; cursor: crosshair; }
+@media (max-width: 40rem) { .fig[data-fig="algo"] .fig-canvas { aspect-ratio: 4 / 5 !important; } }
+.algo-ctl { display: inline-flex; gap: 1rem; flex-wrap: nowrap; }
+.algo-range { display: inline-flex; align-items: center; gap: .35rem; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.algo-range i { font-style: italic; color: var(--ink); }
+.algo-range output { min-width: 2.2em; color: var(--ink); }
+.algo-range input { width: 7rem; accent-color: var(--ink); height: 1.4rem; margin: 0; }
+.algo-readout { display: block; margin-top: .3rem; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
+
+/* §8 inset, §9 small multiples */
+.fig-inset { position: absolute; left: 54px; bottom: 34px; width: 120px; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 1px var(--rule); background: var(--stage); pointer-events: none; }
+.fig-inset .scrub, .fig-inset .fig-status { display: none; }
+@media (max-width: 40rem) { .fig[data-fig="phases"] .fig-canvas { aspect-ratio: 4 / 3.6 !important; } .fig-inset { width: 76px; left: 50px; } }
+.fig[data-fig="robust"] .fig-canvas.robust-grid { aspect-ratio: auto !important; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.2rem 1rem; overflow: visible; }
+@media (max-width: 48rem) { .fig[data-fig="robust"] .fig-canvas.robust-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.robust-cell { min-width: 0; }
+.robust-h { margin: 0 0 .2rem; font-size: .78rem; line-height: 1.35; color: var(--ink); font-variant-numeric: lining-nums; }
+.robust-h span { color: var(--ink-2); font-style: italic; }
+.robust-chart { position: relative; aspect-ratio: 4 / 3.4; }
+.robust-legend { max-width: var(--wide); margin: 0 auto .6rem; font-size: .78rem; color: var(--ink); display: flex; gap: 1rem; flex-wrap: wrap; }
+.robust-legend i { display: inline-block; width: 10px; height: 2.5px; margin-right: .4em; vertical-align: middle; }
+.robust-legend-note { color: var(--ink-2); }
