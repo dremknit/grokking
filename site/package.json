@@ -1,0 +1,22 @@
+{
+  "name": "site",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "@playwright/test": "^1.66.0",
+    "@types/katex": "^0.16.8",
+    "happy-dom": "^21.0.4",
+    "katex": "^0.19.1",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^3.2.7"
+  }
+}
