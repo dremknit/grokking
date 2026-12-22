@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Grokking</title>
+        <meta
+            name="description"
+            content="A small transformer memorizes modular addition, gets almost none of the held-out pairs right for thousands of steps, then suddenly generalizes. An interactive account of grokking, and of the algorithm the network learns."
+        />
+        <meta name="author" content="HyperEntropy" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link
+            rel="preload"
+            href="/fonts/SourceSerif4-Roman-subset.woff2"
+            as="font"
+            type="font/woff2"
+            crossorigin
+        />
+    </head>
+    <body>
+        <a class="skip" href="#s1">Skip to the article</a>
+        <main id="paper">
+            <header class="title-block col" id="s0">
+                <h1 class="title">
+                    <span class="grok-title" data-grok-title>Grokking</span>
+                </h1>
+                <p class="subtitle">
+                    How a small transformer learns to add by turning clocks
+                </p>
+                <p class="byline">
+                    HyperEntropy &emsp;
+                    <time datetime="2026-12">December 2026</time>
+                </p>
+                <div class="abstract">
+                    <p>
+                        <span class="abstract-label">Abstract</span>We train a
+                        one-layer transformer to add numbers modulo {{p}}.
+                        Within {{train99}} steps it has memorized every one of
+                        its {{n_train}} training examples, yet of the {{n_test}}
+                        pairs it has never seen it gets at most
+                        {{plateau_max_acc}} right. It stays there for thousands
+                        of steps. Then, at step {{grok_step}}, with nothing
+                        changed about the data or the loss, it gets them right.
+                        This is <em>grokking</em>, first described by Power et
+                        al.<sup class="ref"><a href="#ref-power">1</a></sup> We
+                        follow the same run from the inside and show that the
+                        quiet stretch is not idle. Weight decay is slowly
+                        replacing a lookup table with an algorithm, and once
+                        that algorithm has formed it can be read straight out of
+                        the weights. The network places every number on a set of
+                        circles, adds by rotating, and lets a few waves
+                        interfere until only the right answer survives.
+                    </p>
+                </div>
+            </header>
+
+            <!-- §1 -->
+            <section id="s1" class="sec sec-hero" aria-labelledby="h1">
+                <div class="col">
+                    <h2 class="sec-label" id="h1">
+                        <span class="n">1</span>The table that learns
+                    </h2>
+                    <p class="lead">
+                        Below is the complete addition table for numbers modulo
+                        {{p}}: {{n_pairs}} cells, one for every pair
+                        <span class="m">(a, b)</span>. Each cell is coloured by
+                        the answer the network gives for that pair. A table
+                        filled in correctly shows smooth diagonal bands, because
+                        <span class="m">a+b</span> is constant along every
+                        anti-diagonal. The network sees {{n_train}} of these
+                        cells during training. The rest are held out. Scroll to
+                        move through training.
+                    </p>
+                </div>
+                <div class="hero-track">
+                    <figure
+                        class="fig fig-dark fig-hero"
+                        data-fig="hero"
+                        data-stage="dark"
+                        aria-label="Figure 1: the addition table as predicted by the network over training"
+                    >
+                        <div
+                            class="fig-canvas"
+                            style="aspect-ratio: 1 / 1"
+                        ></div>
+                        <p class="hero-word" aria-hidden="true">
+                            <span>grokking</span>
+                        </p>
+                        <figcaption class="caption">
+                            <b>Figure 1.</b> Cell <span class="m">(a,b)</span>,
+                            coloured by the network’s predicted answer and lit
+                            by its confidence in the right one. Full squares
+                            were in the training set; inset squares were held
+                            out.
+                            <span class="fig-step" data-step-readout
+                                >step 0</span
+                            >
+                        </figcaption>
+                        <p class="fig-desc">
+                            Training cells become correct within the first
+                            {{train99}} steps while held-out cells stay dim
+                            noise. At step {{grok_step}} the held-out region
+                            lights up, and the whole table shows unbroken
+                            diagonal colour bands. Final test accuracy:
+                            {{final_test_acc}}.
+                        </p>
+                    </figure>
+                </div>
+            </section>
+
+            <!-- §2 -->
+            <section id="s2" class="sec" aria-labelledby="h2">
+                <div class="col">
+                    <h2 class="sec-label" id="h2">
+                        <span class="n">2</span>Arithmetic on a clock
+                    </h2>
+                    <p class="lead">
+                        Addition modulo {{p}} is addition on a clock with {{p}}
+                        hours. Start at <span class="m">a</span>, move
+                        <span class="m">b</span> hours forward, and read where
+                        the hand stops. When it passes the top it simply keeps
+                        going, so the answer is always one of
+                        <span class="m">0, 1, \dots, 112</span>.
+                    </p>
+                    <p>
+                        Drag the two hands below. The circle will come back: it
+                        turns out to be exactly how the network represents
+                        numbers.
+                    </p>
+                </div>
+                <figure
+                    class="fig fig-light fig-clock"
+                    data-fig="clock"
+                    data-stage="light"
+                    aria-label="Figure 2: an interactive clock for addition modulo 113"
+                >
+                    <div class="fig-canvas" style="aspect-ratio: 1 / 1"></div>
+                    <figcaption class="caption">
+                        <b>Figure 2.</b>
+                        <span class="clock-readout" aria-live="polite"
+                            >41 + 90 = 18 (mod 113)</span
+                        >. Drag the hands, or focus one and use the arrow keys.
+                    </figcaption>
+                    <p class="fig-desc">
+                        A clock face with 113 ticks. Two hands mark a and b; a
+                        third arc shows the sum wrapping past zero.
+                    </p>
+                </figure>
+                <div class="col">
+                    <p>
+                        Formally, the task is to map the three tokens
+                        <span class="m">a\;\, b\;\, {=}</span> to
+                        <span class="m">c = (a + b) \bmod {{p}}</span>. There
+                        are {{n_pairs}} possible pairs. Following Nanda et
+                        al.<sup class="ref"><a href="#ref-nanda">2</a></sup
+                        >, we train on a random {{n_train}} of them (30%) and
+                        test on the other {{n_test}}. The model is a one-layer
+                        transformer with four attention heads, a residual width
+                        of 128, an MLP of 512 ReLU units and no LayerNorm. It is
+                        trained with full-batch AdamW at learning rate
+                        <span class="m">10^{-3}</span> and weight decay
+                        <span class="m">\lambda = 1</span> for {{steps}}
+                        steps.<span class="sidenote"
+                            >The whole dataset fits in one batch, so every step
+                            sees every training example. There is no sampling
+                            noise anywhere in this story.</span
+                        >
+                    </p>
+                </div>
+            </section>
+
+            <!-- §3 -->
+            <section id="s3" class="sec" aria-labelledby="h3">
+                <div class="col">
+                    <h2 class="sec-label" id="h3">
+                        <span class="n">3</span>Memorization
+                    </h2>
+                    <p class="lead">
+                        The network learns its training set almost at once. By
+                        step {{train99}} it answers every training pair
+                        correctly. On the held-out pairs it does little better
+                        than guessing. Chance is one answer in {{p}}, and for
+                        thousands of steps the network gets at most
+                        {{plateau_max_acc}} right, while the training loss keeps
+                        falling as if everything were going well.
+                    </p>
+                </div>
+                <figure
+                    class="fig fig-light"
+                    data-fig="curves"
+                    data-stage="light"
+                    aria-label="Figure 3: training and test accuracy and loss against training step"
+                >
+                    <div class="fig-canvas" style="aspect-ratio: 16 / 7"></div>
+                    <figcaption class="caption">
+                        <b>Figure 3.</b> Accuracy (top) and cross-entropy loss
+                        (bottom, log scale) for the training and held-out pairs,
+                        against training step on a log scale. The dotted line is
+                        chance, {{chance}}.
+                    </figcaption>
+                    <p class="fig-desc">
+                        Training accuracy reaches 99% at step {{train99}}. Test
+                        accuracy stays at or below {{plateau_max_acc}} for the
+                        first half of the plateau, then reaches 95% and stays
+                        there from step {{grok_step}}.
+                    </p>
+                </figure>
+                <div class="col">
+                    <p>
+                        If you only watched the training curve you would stop
+                        here. A network with zero training error and a test
+                        accuracy of a few percent looks like a textbook case of
+                        overfitting. The usual advice is to stop training, add
+                        data or shrink the model. Instead, we keep going.
+                        Generalization arrives at step {{grok_step}}, about
+                        {{grok_ratio}} times later than memorization, and
+                        nothing in the training loss announces it.
+                    </p>
+                </div>
+            </section>
+
+            <!-- §4 -->
+            <section id="s4" class="sec" aria-labelledby="h4">
+                <div class="col">
+                    <h2 class="sec-label" id="h4">
+                        <span class="n">4</span>The long plateau
+                    </h2>
+                    <p class="lead">
+                        Between memorization and generalization the accuracy
+                        curves are flat, but the weights are not. Their total
+                        size climbs while the network memorizes, peaking at
+                        {{sqw_peak}} just after training accuracy reaches 100%.
+                        Then, with nothing visible happening to accuracy, it
+                        starts to fall. By the moment of grokking it is down to
+                        {{sqw_grok}}, {{sqw_grok_pct_peak}} of the peak.
+                        Something is being dismantled.
+                    </p>
+                </div>
+                <figure
+                    class="fig fig-light"
+                    data-fig="plateau"
+                    data-stage="light"
+                    aria-label="Figure 4: sum of squared weights and test accuracy for three weight-decay settings"
+                >
+                    <div class="fig-canvas" style="aspect-ratio: 16 / 7"></div>
+                    <figcaption class="caption">
+                        <b>Figure 4.</b> Sum of squared weights (top, log scale)
+                        and accuracy (bottom), against training step. In grey,
+                        the other two settings.
+                        <span class="nw"
+                            >Weight decay <span class="ctl" data-ctl="wd"></span
+                        ></span>
+                    </figcaption>
+                    <p class="fig-desc">
+                        With weight decay 1.0 the run groks at step
+                        {{grok_step}}; with 0.3 it {{grok_wd03}}; with no weight
+                        decay it {{grok_wd0}}.
+                    </p>
+                </figure>
+                <div class="col">
+                    <p>
+                        The pressure comes from weight decay. AdamW shrinks
+                        every weight toward zero a little at each step,
+                        independently of the gradient:<span class="sidenote"
+                            >“Decoupled” weight decay, the W in AdamW
+                            (Loshchilov &amp; Hutter<sup class="ref"
+                                ><a href="#ref-adamw">3</a></sup
+                            >). With plain Adam, an L2 penalty would be rescaled
+                            by the adaptive step size.</span
+                        >
+                    </p>
+                    <div class="m d">
+                        \theta \leftarrow \theta - \eta\,\bigl(\hat m /
+                        (\sqrt{\hat v} + \epsilon) + \lambda\,\theta\bigr).
+                    </div>
+                    <p>
+                        Once the training loss is close to zero, the gradient
+                        barely pushes back, and the decay term dominates. A
+                        memorized lookup table is expensive: it needs a separate
+                        set of weights for each of the {{n_train}} facts. Any
+                        solution that fits the same data with smaller weights is
+                        favoured, and as we will see, such a solution exists.
+                        Remove the decay and the pressure disappears. Our run
+                        without weight decay memorizes just as fast, then
+                        {{grok_wd0}}: at the end it still answers only
+                        {{wd0_final}} of held-out pairs correctly.
+                    </p>
+                </div>
+            </section>
+
+            <!-- §5 -->
+            <section id="s5" class="sec" aria-labelledby="h5">
+                <div class="col">
+                    <h2 class="sec-label" id="h5">
+                        <span class="n">5</span>Inside the embedding
+                    </h2>
+                    <p class="lead">
+                        To see what replaces the lookup table, look at how the
+                        network represents each number. Early in training the
+                        113 input embeddings are an unstructured cloud. By the
+                        end, they sit on circles, the same clock from §2, built
+                        by the network on its own.
+                    </p>
+                </div>
+                <figure
+                    class="fig fig-dark"
+                    data-fig="embed"
+                    data-stage="dark"
+                    aria-label="Figure 5: Fourier spectrum of the embedding and the embeddings projected onto one key frequency"
+                >
+                    <div class="fig-canvas" style="aspect-ratio: 16 / 9"></div>
+                    <figcaption class="caption">
+                        <b>Figure 5.</b> The size of each Fourier frequency in
+                        the embedding matrix, and the {{p}} number embeddings
+                        projected onto one key frequency
+                        <span class="m">k</span>, coloured by their value.
+                        <span class="nw"
+                            >Frequency <span class="ctl" data-ctl="k"></span
+                        ></span>
+                    </figcaption>
+                    <p class="fig-desc">
+                        The spectrum starts flat and ends concentrated on
+                        {{n_keys}} frequencies: {{key_freqs}}. Projected onto
+                        any of them, the embeddings form a circle.
+                    </p>
+                </figure>
+                <div class="col">
+                    <p>
+                        A function on <span class="m">\{0,\dots,112\}</span> can
+                        be written as a sum of waves
+                        <span class="m">\cos(\omega_k a)</span> and
+                        <span class="m">\sin(\omega_k a)</span>, with
+                        <span class="m">\omega_k = 2\pi k/{{p}}</span> for
+                        <span class="m">k = 1,\dots,56</span>. Applying that
+                        change of basis to the columns of the embedding matrix
+                        <span class="m">W_E</span> tells us how much of each
+                        frequency the network uses.<span class="sidenote"
+                            >A change of basis changes nothing about the model.
+                            We are only choosing which coordinates to read it
+                            in.</span
+                        >
+                        Our run ends up using {{n_keys}} key frequencies,
+                        <span class="m">k \in \{ {{key_set}} \}</span>. Nanda et
+                        al. found five in their run. The exact set varies from
+                        run to run.
+                    </p>
+                    <p>
+                        For a key frequency <span class="m">k</span>, find the
+                        two directions in embedding space that carry
+                        <span class="m">\cos(\omega_k a)</span> and
+                        <span class="m">\sin(\omega_k a)</span>, and project
+                        every number onto them:
+                    </p>
+                    <div class="m d">
+                        a \;\mapsto\; \bigl(\cos(\omega_k a),\; \sin(\omega_k
+                        a)\bigr).
+                    </div>
+                    <p>
+                        That map sends the number <span class="m">a</span> to
+                        the point at angle <span class="m">\omega_k a</span> on
+                        a circle: a clock hand, with
+                        <span class="m">k</span> setting how far the hand turns
+                        per unit.
+                    </p>
+                </div>
+            </section>
+
+            <!-- §6 -->
+            <section id="s6" class="sec" aria-labelledby="h6">
+                <div class="col">
+                    <h2 class="sec-label" id="h6">
+                        <span class="n">6</span>Neurons that learned waves
+                    </h2>
+                    <p class="lead">
+                        The MLP neurons tell the same story. Each tile below
+                        shows one neuron’s activation for every pair
+                        <span class="m">(a,b)</span>. They start as noise and
+                        settle into a regular grid: a wave in
+                        <span class="m">a</span> crossed with a wave in
+                        <span class="m">b</span>, both at one of the key
+                        frequencies from §5. Combining two such waves is how the
+                        neuron produces something that depends on
+                        <span class="m">a+b</span>.
+                    </p>
+                </div>
+                <figure
+                    class="fig fig-dark"
+                    data-fig="neurons"
+                    data-stage="dark"
+                    aria-label="Figure 6: activation maps of representative MLP neurons over training"
+                >
+                    <div class="fig-canvas" style="aspect-ratio: 1 / 1"></div>
+                    <figcaption class="caption">
+                        <b>Figure 6.</b> Activation of selected MLP neurons over
+                        the 113×113 grid of inputs, with
+                        <span class="m">a</span> down and
+                        <span class="m">b</span> across. Each tile is labelled
+                        with the key frequency that best explains it. Drag the
+                        bar below, or focus it and use the arrow keys, to move
+                        through training.
+                    </figcaption>
+                    <p class="fig-desc">
+                        At initialization the activation maps are unstructured.
+                        By the end of training each is a regular grid of peaks,
+                        periodic in a and in b at the neuron's key frequency.
+                    </p>
+                </figure>
+                <div class="col">
+                    <p>
+                        A two-dimensional Fourier transform of the final maps
+                        makes this precise. On average {{neuron_single}} of a
+                        tile’s variance is a wave in
+                        <span class="m">a</span> alone or in
+                        <span class="m">b</span> alone, at the neuron’s key
+                        frequency. The part that depends on the sum, a wave in
+                        <span class="m">a+b</span>, is {{neuron_sum}}, and a
+                        wave in <span class="m">a-b</span> is {{neuron_diff}}.
+                        Those last two arrive together because of a product
+                        identity:
+                    </p>
+                    <div class="m d">
+                        \cos(\omega_k a)\cos(\omega_k b) =
+                        \tfrac12\bigl[\cos(\omega_k(a+b)) +
+                        \cos(\omega_k(a-b))\bigr].
+                    </div>
+                    <p>
+                        The <span class="m">a+b</span> term is the useful one:
+                        it is the rotation of §2, and §7 shows how the output
+                        turns it into an answer.<span class="sidenote"
+                            >The tiles here are the neurons whose activations
+                            are best explained by a single key frequency; we
+                            show the strongest nine (four on narrow
+                            screens).</span
+                        >
+                    </p>
+                </div>
+            </section>
+
+            <!-- §7 -->
+            <section id="s7" class="sec" aria-labelledby="h7">
+                <div class="col">
+                    <h2 class="sec-label" id="h7">
+                        <span class="n">7</span>The algorithm
+                    </h2>
+                    <p class="lead">
+                        Put the pieces together and the network’s method is the
+                        one you would use with clocks. Turn a hand by
+                        <span class="m">a</span>, turn it again by
+                        <span class="m">b</span>, and see where it points. Then,
+                        for every candidate answer <span class="m">c</span>, ask
+                        how closely that answer’s hand lines up. Each clock on
+                        its own already leans toward the right answer, but only
+                        gently. Do this on a few clocks at once, and only the
+                        true answer lines up on all of them.
+                    </p>
+                    <p>
+                        Written out, the embeddings provide
+                        <span class="m"
+                            >\cos(\omega_k a), \sin(\omega_k a)</span
+                        >
+                        and the same for <span class="m">b</span>. Attention and
+                        the MLP multiply them together, and the product-to-sum
+                        identities turn two rotations into one:
+                    </p>
+                    <div class="m d">
+                        \begin{aligned}\cos(\omega_k(a+b)) &amp;= \cos(\omega_k
+                        a)\cos(\omega_k b) - \sin(\omega_k a)\sin(\omega_k b),\\
+                        \sin(\omega_k(a+b)) &amp;= \sin(\omega_k a)\cos(\omega_k
+                        b) + \cos(\omega_k a)\sin(\omega_k b).\end{aligned}
+                    </div>
+                    <p>
+                        The unembedding then compares this rotation with each
+                        candidate answer <span class="m">c</span>, using one
+                        more identity:
+                    </p>
+                    <div class="m d">
+                        \cos(\omega_k(a+b-c)) = \cos(\omega_k(a+b))\cos(\omega_k
+                        c) + \sin(\omega_k(a+b))\sin(\omega_k c),
+                    </div>
+                    <p>
+                        so the logit for <span class="m">c</span> is
+                        approximately
+                    </p>
+                    <div class="m d">
+                        \operatorname{logit}(c \mid a,b) \;\approx\; \sum_{k}
+                        \alpha_k \cos\bigl(\omega_k(a+b-c)\bigr).
+                    </div>
+                    <p>
+                        Each term equals <span class="m">\alpha_k</span> exactly
+                        when <span class="m">c \equiv a+b</span> and is smaller
+                        everywhere else, so the waves interfere constructively
+                        at the right answer and cancel elsewhere. Fitting this
+                        formula to our network’s final logits, with one weight
+                        <span class="m">\alpha_k</span> per key frequency,
+                        explains {{fve}} of their variance.
+                    </p>
+                </div>
+                <figure
+                    class="fig fig-light"
+                    data-fig="algo"
+                    data-stage="light"
+                    aria-label="Figure 7: per-frequency logit waves and their sum over all candidate answers"
+                >
+                    <div class="fig-canvas" style="aspect-ratio: 16 / 9"></div>
+                    <figcaption class="caption">
+                        <b>Figure 7.</b> Top: one clock per key frequency, with
+                        the hand for <span class="m">a+b</span> in black and the
+                        hand for a candidate answer <span class="m">c</span> in
+                        colour. Below: each frequency’s contribution
+                        <span class="m">\alpha_k\cos(\omega_k(a+b-c))</span> for
+                        every <span class="m">c</span> (thin lines), using the
+                        weights fitted to our network, and their sum (thick
+                        line), which peaks only at
+                        <span class="m">c = (a+b) \bmod {{p}}</span>. Move over
+                        the waves, or focus them and use the arrow keys, to
+                        choose <span class="m">c</span>.
+                        <span class="ctl" data-ctl="ab"></span>
+                    </figcaption>
+                    <p class="fig-desc">
+                        For any a and b, the summed logit has a single sharp
+                        maximum at (a+b) mod 113. Away from it, the individual
+                        waves disagree and partly cancel.
+                    </p>
+                </figure>
+            </section>
+
+            <!-- §8 -->
+            <section id="s8" class="sec" aria-labelledby="h8">
+                <div class="col">
+                    <h2 class="sec-label" id="h8">
+                        <span class="n">8</span>Three phases
+                    </h2>
+                    <p class="lead">
+                        Knowing the algorithm lets us measure progress toward
+                        it, even while the test accuracy shows none. Training
+                        falls into three phases. The network memorizes. It then
+                        slowly builds the circuit alongside the lookup table.
+                        Finally it cleans the lookup table away, and only then
+                        does the test accuracy jump.
+                    </p>
+                </div>
+                <figure
+                    class="fig fig-light"
+                    data-fig="phases"
+                    data-stage="light"
+                    aria-label="Figure 8: train, test, restricted and excluded loss with the three phases shaded"
+                >
+                    <div class="fig-canvas" style="aspect-ratio: 16 / 8"></div>
+                    <figcaption class="caption">
+                        <b>Figure 8.</b> Train and test loss, together with the
+                        restricted and excluded losses defined below (log
+                        scale), against training step. Shaded bands mark the
+                        phases. The inset is the table from Figure 1 at the same
+                        step.
+                    </figcaption>
+                    <p class="fig-desc">
+                        Memorization runs to step {{mem_end}}, circuit formation
+                        to step {{circ_end}}, and cleanup to step {{clean_end}}.
+                        Excluded loss rises during circuit formation; restricted
+                        loss falls before test loss does.
+                    </p>
+                </figure>
+                <div class="col">
+                    <p>
+                        The two measures, defined by Nanda et al., both work on
+                        the logits written in the Fourier basis over
+                        <span class="m">(a,b)</span>.
+                    </p>
+                    <p>
+                        <b>Restricted loss</b> keeps only the constant term and
+                        the {{n_restricted_terms}} terms that make up
+                        <span class="m">\cos(\omega_k(a+b))</span> and
+                        <span class="m">\sin(\omega_k(a+b))</span> for the key
+                        frequencies, sets everything else to zero, and measures
+                        the loss. It asks how well the algorithm alone would do.
+                        We measure it on all pairs.
+                    </p>
+                    <p>
+                        <b>Excluded loss</b> does the opposite. It removes
+                        exactly those key-frequency terms, keeps everything
+                        else, and measures the loss on the training pairs. It
+                        asks how well the network could still do on its training
+                        set without the algorithm, that is, by memory alone.
+                    </p>
+                    <p>
+                        During circuit formation the excluded loss
+                        <em>rises</em>. After bottoming out at {{excl_min}} near
+                        step {{excl_min_step}}, it climbs to {{excl_circ_end}}
+                        by the end of the phase: the network is coming to depend
+                        on the circuit even for examples it has memorized.
+                        Meanwhile the restricted loss falls well before the test
+                        loss does. It drops below 0.1 at step
+                        {{restr_low_step}}, when the test loss is still
+                        {{test_at_restr_low}}. The circuit forms during the
+                        plateau. Grokking, the jump in test accuracy, happens in
+                        cleanup, when weight decay removes the memorized
+                        components that were drowning it out.<span
+                            class="sidenote"
+                            >Phase boundaries here are computed from our own
+                            curves, using the rule given in “How this was
+                            made”.</span
+                        >
+                    </p>
+                </div>
+            </section>
+
+            <!-- §9 -->
+            <section id="s9" class="sec" aria-labelledby="h9">
+                <div class="col">
+                    <h2 class="sec-label" id="h9">
+                        <span class="n">9</span>How robust is it?
+                    </h2>
+                    <p class="lead">
+                        One run could be a fluke. Repeating it with different
+                        random seeds, the timing moves but the shape of the
+                        story stays the same. Giving the network more data
+                        shortens the plateau.
+                    </p>
+                </div>
+                <figure
+                    class="fig fig-light"
+                    data-fig="robust"
+                    data-stage="light"
+                    aria-label="Figure 9: small multiples of accuracy curves across seeds and training fractions"
+                >
+                    <div class="fig-canvas" style="aspect-ratio: 16 / 6"></div>
+                    <figcaption class="caption">
+                        <b>Figure 9.</b> Train and test accuracy for three
+                        random seeds with 30% of pairs used for training, and
+                        for seed 0 with 50%.
+                    </figcaption>
+                    <p class="fig-desc">
+                        With 30% of pairs for training, the three seeds grok at
+                        steps {{grok_seeds}}. With 50%, seed 0 {{grok_frac05}}.
+                    </p>
+                </figure>
+            </section>
+
+            <!-- §10 -->
+            <section id="s10" class="sec" aria-labelledby="h10">
+                <div class="col">
+                    <h2 class="sec-label" id="h10">
+                        <span class="n">10</span>Conclusion
+                    </h2>
+                    <p class="lead">
+                        Grokking looks like a sudden insight, but from the
+                        inside it is gradual. The network memorizes first
+                        because memorizing is fast. Weight decay then makes
+                        memory expensive. Under that steady pressure the network
+                        builds a cheaper algorithm, using circles and waves, and
+                        the test accuracy only reports the result once the old
+                        lookup table has been cleared away.
+                    </p>
+                    <p>The network learned to add by rotating clocks.</p>
+
+                    <h3 class="sub">References</h3>
+                    <ol class="refs">
+                        <li id="ref-power">
+                            Alethea Power, Yuri Burda, Harri Edwards, Igor
+                            Babuschkin, Vedant Misra.
+                            <cite
+                                >Grokking: Generalization Beyond Overfitting on
+                                Small Algorithmic Datasets.</cite
+                            >
+                            arXiv:2201.02177, 2022.
+                            <a href="https://arxiv.org/abs/2201.02177"
+                                >arxiv.org/abs/2201.02177</a
+                            >
+                        </li>
+                        <li id="ref-nanda">
+                            Neel Nanda, Lawrence Chan, Tom Lieberum, Jess Smith,
+                            Jacob Steinhardt.
+                            <cite
+                                >Progress measures for grokking via mechanistic
+                                interpretability.</cite
+                            >
+                            ICLR 2023. arXiv:2301.05217.
+                            <a href="https://arxiv.org/abs/2301.05217"
+                                >arxiv.org/abs/2301.05217</a
+                            >
+                        </li>
+                        <li id="ref-adamw">
+                            Ilya Loshchilov, Frank Hutter.
+                            <cite>Decoupled Weight Decay Regularization.</cite>
+                            ICLR 2019. arXiv:1711.05101.
+                            <a href="https://arxiv.org/abs/1711.05101"
+                                >arxiv.org/abs/1711.05101</a
+                            >
+                        </li>
+                    </ol>
+
+                    <h3 class="sub">How this was made</h3>
+                    <p>
+                        Every number and figure on this page comes from our own
+                        training runs, made offline with PyTorch on a laptop.
+                        The main run uses the setup of Nanda et al. Where their
+                        paper does not specify a value (Adam’s
+                        <span class="m">\beta = (0.9, 0.98)</span>, a 10-step
+                        learning-rate warm-up, and Gaussian initialization with
+                        standard deviation <span class="m">1/\sqrt{128}</span>),
+                        we chose one and say so in the code. Checkpoints are
+                        saved densely around the transition. The site loads only
+                        derived, quantized quantities: predictions, Fourier
+                        norms, projections and selected neuron activations,
+                        never raw weights. The phase boundaries use this rule:
+                        memorization ends when training accuracy first reaches
+                        99%; circuit formation ends where the restricted loss is
+                        falling fastest; cleanup ends when the decline in the
+                        weight norm has slowed to a tenth of its peak rate.
+                        Code, data and the one command that regenerates
+                        everything are in the
+                        <a href="https://github.com/">repository</a>.
+                    </p>
+                </div>
+            </section>
+        </main>
+        <script type="module" src="/src/main.ts"></script>
+    </body>
+</html>
