@@ -1,0 +1,45 @@
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("/fonts/SourceSerif4-Roman-subset.woff2") format("woff2-variations");
+  font-weight: 200 900; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("/fonts/SourceSerif4-Italic-subset.woff2") format("woff2-variations");
+  font-weight: 200 900; font-style: italic; font-display: swap;
+}
+/* Metric-matched fallbacks so the font swap causes no layout shift. Measured with fontTools against the
+   subset Roman: size-adjust = ratio of advance widths over an English sample; overrides = Source Serif 4's
+   hhea ascent/descent (1.036/0.335 em) divided by size-adjust. Georgia first, Times New Roman where it is missing. */
+@font-face {
+  font-family: "Source Serif Fallback G";
+  src: local("Georgia");
+  size-adjust: 99.62%; ascent-override: 104.00%; descent-override: 33.63%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Source Serif Fallback T";
+  src: local("Times New Roman"), local("TimesNewRomanPSMT");
+  size-adjust: 107.64%; ascent-override: 96.25%; descent-override: 31.12%; line-gap-override: 0%;
+}
+
+:root {
+  --ink: #161616; --ink-2: #4a4a4a; --ink-3: #6e6e6e; --rule: #e6e6e6; --paper: #fff;
+  --stage: #0f1217; --stage-ink: #e9ecef; --stage-muted: #8b939c;
+  --focus: #2561ce;
+  --measure: 40rem; --wide: 58rem;
+  --serif: "Source Serif 4", "Source Serif Fallback G", "Source Serif Fallback T", serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: 18px; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: var(--serif); font-optical-sizing: auto; line-height: 1.6;
+  font-variant-numeric: oldstyle-nums proportional-nums; font-kerning: normal;
+  text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .15em; }
+a:focus-visible, button:focus-visible, [tabindex]:focus-visible, [role="slider"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+.skip { position: absolute; left: -999px; top: .5rem; background: var(--ink); color: #fff; padding: .4rem .8rem; z-index: 10; }
+.skip:focus { left: .5rem; }
+.visually-hidden, .fig-desc { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 760px) { html { font-size: 17px; } }
