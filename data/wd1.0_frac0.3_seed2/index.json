@@ -1,0 +1,93 @@
+{
+ "run": "wd1.0_frac0.3_seed2",
+ "p": 113,
+ "config": {
+  "p": 113,
+  "d_model": 128,
+  "n_heads": 4,
+  "d_mlp": 512,
+  "frac": 0.3,
+  "lr": 0.001,
+  "wd": 1.0,
+  "betas": [
+   0.9,
+   0.98
+  ],
+  "steps": 40000,
+  "warmup": 10,
+  "seed": 2
+ },
+ "grok_step": 9140,
+ "phases": null,
+ "phases_rule": "memorization ends at first step with train_acc>=0.99; circuit formation ends where the smoothed d log(restricted_loss)/d step is most negative; cleanup ends at the first step after the steepest fall of log(sq_weights) where its smoothed slope is above 10% of that minimum",
+ "key_freqs": [],
+ "key_freqs_fallback": false,
+ "key_freq_table": [],
+ "alpha": {},
+ "fve": null,
+ "steps": [
+  0,
+  1,
+  2,
+  5,
+  10,
+  20,
+  42,
+  96,
+  136,
+  200,
+  440,
+  600,
+  900,
+  1900,
+  4100,
+  5400,
+  6700,
+  7300,
+  7600,
+  7900,
+  8200,
+  8400,
+  8600,
+  8800,
+  9100,
+  18800,
+  40000
+ ],
+ "metrics": {
+  "file": "metrics.bin",
+  "offset": 0,
+  "rows": 4001,
+  "fields": [
+   "step",
+   "train_loss",
+   "test_loss",
+   "train_acc",
+   "test_acc",
+   "sq_weights"
+  ],
+  "dtype": "float32"
+ },
+ "progress": null,
+ "blobs": {
+  "hero_pred": {
+   "file": "hero.bin",
+   "offset": 0,
+   "shape": [
+    27,
+    113,
+    113
+   ],
+   "dtype": "uint8"
+  },
+  "train_mask": {
+   "file": "hero.bin",
+   "offset": 344764,
+   "shape": [
+    113,
+    113
+   ],
+   "dtype": "uint8"
+  }
+ }
+}
